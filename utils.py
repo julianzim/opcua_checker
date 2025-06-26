@@ -8,7 +8,7 @@ from opcua import Client
 from config import base_config
 
 
-default_config = base_config["defaults"]
+default_config = base_config["default"]
 
 
 def get_logger(name: str | None = None, log_level: str | None = default_config["log_level"]):
