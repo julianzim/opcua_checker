@@ -8,7 +8,10 @@ from opcua import Client
 from config import base_config
 
 
-def get_logger(name: str | None = None, log_level: str | None = base_config.LOG_LEVEL):
+default_config = base_config["defaults"]
+
+
+def get_logger(name: str | None = None, log_level: str | None = default_config["log_level"]):
     """
     Returns a configured logger with the specified name and logging level.
     The logging level can be set either via an argument or the LOG_LEVEL environment variable.
@@ -68,12 +71,13 @@ def opcua_connection(url: str) -> Generator[Client, None, None]:
     client = Client(url)
     try:
         client.connect()
-        logger_utils.debug("OPCUA Client successfully connected to '%s'", url)
+        logger_utils.debug("OPCUA Client successfully connected to <%s>", url)
         yield client
     except Exception as e:
         logger_utils.error(
-            "An error occurred while connecting to the OPC UA server: %s", e, exc_info=True
+            "An error occurred while connecting to the OPC UA server <%s>: %s", 
+            url, e, exc_info=True
         )
     finally:
         client.disconnect()
-        logger_utils.debug("OPCUA Client successfully disconnected from '%s'", url)
+        logger_utils.debug("OPCUA Client successfully disconnected from <%s>", url)
