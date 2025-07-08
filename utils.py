@@ -76,7 +76,7 @@ def opcua_connection(url: str) -> Generator[Client, None, None]:
     except Exception as e:
         logger_utils.error(
             "An error occurred while connecting to the OPC UA server <%s>: %s", 
-            url, e, exc_info=True
+            url, str(e)
         )
     finally:
         client.disconnect()
