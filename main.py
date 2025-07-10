@@ -31,8 +31,8 @@ async def check_server(server_name: str, server_config: dict):
     
     try:
         async with opcua_connection(server_config["url"]) as client:
-            node = await client.get_node(default_config["tag"])
-            value = await node.get_value()
+            node = client.get_node(default_config["tag"])
+            value = await node.read_value()
             logger.debug("OPCUA <%s> client count: %s", server_name, value)
 
         threshold = server_config["threshold"]
