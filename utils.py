@@ -1,9 +1,9 @@
 import os
 import logging
-from contextlib import contextmanager
-from typing import Generator
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
 
-from opcua import Client
+from asyncua import Client as AsyncuaClient
 
 from config import base_config
 
@@ -48,29 +48,11 @@ def get_logger(name: str | None = None, log_level: str | None = default_config["
 logger_utils = get_logger(name=__name__)
 
 
-@contextmanager
-def opcua_connection(url: str) -> Generator[Client, None, None]:
-    """Manage an OPC UA client connection using a context manager.
-
-    This function is designed to simplify the process of connecting to and 
-    disconnecting from an OPC UA server. It yields a connected OPC UA client 
-    instance, ensuring that resources are properly cleaned up when the 
-    operation is complete, even if an error occurs during the connection 
-    lifecycle.
-
-    Args:
-        url (str): 
-            The OPC UA server URL to connect to. It usually follows the 
-            format "opc.tcp://<hostname>:<port>".
-
-    Yields:
-        client (Generator[Client, None, None]): 
-            A connected OPC UA Client instance. The caller can perform 
-            operations using this client while it's within the context.
-    """
-    client = Client(url)
+@asynccontextmanager
+async def opcua_connection(url: str) -> AsyncGenerator[AsyncuaClient, None]:
+    client = AsyncuaClient(url)
     try:
-        client.connect()
+        await client.connect()
         logger_utils.debug("OPCUA Client successfully connected to <%s>", url)
         yield client
     except Exception as e:
@@ -78,6 +60,7 @@ def opcua_connection(url: str) -> Generator[Client, None, None]:
             "An error occurred while connecting to the OPC UA server <%s>: %s", 
             url, str(e)
         )
+        raise
     finally:
-        client.disconnect()
+        await client.disconnect()
         logger_utils.debug("OPCUA Client successfully disconnected from <%s>", url)
