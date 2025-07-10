@@ -1,3 +1,4 @@
+import asyncio
 import docker
 from docker import errors
 
@@ -10,7 +11,7 @@ logger = get_logger(name=__name__)
 default_config = base_config["default"]
 
 
-def restart_container(container_name: str):
+async def restart_container(container_name: str):
     """Restart Telegraf container"""
     client = docker.from_env()
     try:
@@ -24,27 +25,34 @@ def restart_container(container_name: str):
         logger.error(e)
 
 
-def main():
+async def check_server(server_name: str, server_config: dict):
+    """Check single OPCUA server"""
+    logger.debug("Start checking OPCUA <%s>", server_name)
     
+    try:
+        async with opcua_connection(server_config["url"]) as client:
+            node = await client.get_node(default_config["tag"])
+            value = await node.get_value()
+            logger.debug("OPCUA <%s> client count: %s", server_name, value)
+
+        threshold = server_config["threshold"]
+        if value < threshold:
+            logger.error("OPCUA <%s> client count less then %s", server_name, threshold)
+            await restart_container(server_config["container"])
+
+        logger.debug("OPCUA <%s> checked successfully", server_name)
+    except Exception as e:
+        logger.error("Error checking OPCUA <%s>: %s", server_name, str(e))
+
+
+async def main():
+    tasks = []
     for server_name, server_config in base_config["servers"].items():
-        logger.debug("Start checking OPCUA <%s>", server_name)
-        
-        try:
-            with opcua_connection(server_config["url"]) as client:
-                node = client.get_node(default_config["tag"])
-                value = node.get_value()
-                logger.debug("Client count: %s", value)
-
-            threshold = server_config["threshold"]
-            if value < threshold:
-                logger.error("Client count less then %s", threshold)
-                restart_container(server_config["container"])
-
-            logger.debug("OPCUA <%s> checked successfully", server_name)
-        except Exception as e:
-            logger.error("Error checking OPCUA <%s>: %s", server_name, str(e))
-            continue
+        task = asyncio.create_task(check_server(server_name, server_config))
+        tasks.append(task)
+    
+    await asyncio.gather(*tasks)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
